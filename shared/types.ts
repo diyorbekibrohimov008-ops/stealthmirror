@@ -107,7 +107,7 @@ export interface SyncLogEntry {
   createdAt: string;
 }
 
-export type BillingPlan = 'trial' | 'monthly_5' | 'lifetime_39';
+export type BillingPlan = 'free';
 
 export interface Workspace {
   id: string;

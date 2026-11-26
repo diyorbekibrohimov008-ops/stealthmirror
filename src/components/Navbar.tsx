@@ -1,7 +1,6 @@
 import {
-  Activity,
+  Calendar,
   GitBranch,
-  Layers,
   Plus,
   RotateCcw,
   Shield,
@@ -35,51 +34,42 @@ export function Navbar({
   onResetDemo,
   busyAction,
 }: NavbarProps) {
-  const planBadge =
-    workspace.plan === 'lifetime_39'
-      ? '$39 Lifetime · ∞ Calendars'
-      : workspace.plan === 'monthly_5'
-      ? '$5/mo Flat · ∞ Calendars'
-      : '14-Day Trial';
-
-  const navItems: Array<{ id: ActiveTab; label: string; icon: typeof Layers; badge?: number }> = [
-    { id: 'workspace', label: 'Live Split Calendar', icon: Layers },
-    { id: 'matrix', label: 'Sync Matrix & OAuth', icon: GitBranch, badge: stats.activeRuleCount },
+  const navItems: Array<{ id: ActiveTab; label: string; icon: typeof Calendar; badge?: number }> = [
+    { id: 'workspace', label: 'Calendar View', icon: Calendar },
+    { id: 'matrix', label: 'Sync Rules', icon: GitBranch, badge: stats.activeRuleCount },
     {
       id: 'pricing',
-      label: 'Migrate & Pricing',
+      label: 'Clean Up & Info',
       icon: Sparkles,
       badge: stats.legacyClutterCount > 0 ? stats.legacyClutterCount : undefined,
     },
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white shadow-sm">
-            <Shield className="h-5 w-5 text-emerald-400" />
+    <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <button
+          type="button"
+          onClick={() => onSelectTab('workspace')}
+          className="flex items-center gap-2.5 text-left"
+        >
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
+            <Shield className="h-4.5 w-4.5 text-emerald-400" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
-                StealthMirror
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                <Activity className="h-3 w-3" />
-                {stats.avgLatencyMs}ms avg
-              </span>
-              <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 sm:inline-flex">
-                0 leaks
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
-              Private "Busy" blocks across Google &amp; Outlook — zero takeover bloat
-            </p>
+            <span className="block text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+              StealthMirror
+            </span>
+            <span className="block text-xs text-slate-500">
+              Private calendar sync · 100% free
+            </span>
           </div>
-        </div>
+        </button>
 
-        <nav className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+        <nav
+          aria-label="Primary navigation"
+          className="flex items-center gap-1 rounded-xl bg-slate-100 p-1"
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -88,7 +78,7 @@ export function Navbar({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
                   active
                     ? 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/80'
                     : 'text-slate-600 hover:text-slate-900'
@@ -98,7 +88,7 @@ export function Navbar({
                 <span>{item.label}</span>
                 {item.badge !== undefined && (
                   <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-semibold ${
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none ${
                       item.id === 'pricing'
                         ? 'bg-amber-100 text-amber-800'
                         : 'bg-slate-200/80 text-slate-700'
@@ -113,24 +103,23 @@ export function Navbar({
         </nav>
 
         <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs md:flex">
-            <span className="text-slate-400">WS:</span>
+          <div className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs md:flex">
             <select
               aria-label="Workspace selector"
               value={workspace.id}
               onChange={(e) => onSwitchWorkspace(e.target.value)}
-              className="rounded bg-transparent font-medium text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
+              className="rounded bg-transparent font-medium text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
             >
               {workspaceIds.map((id) => (
                 <option key={id} value={id}>
-                  {id === 'demo' ? 'demo (3 seeded accounts)' : id}
+                  {id === 'demo' ? 'Demo workspace' : id}
                 </option>
               ))}
             </select>
             <button
               type="button"
               onClick={onCreateWorkspace}
-              title="Create blank workspace"
+              title="Start a blank workspace"
               className="rounded p-0.5 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -140,9 +129,9 @@ export function Navbar({
           <button
             type="button"
             onClick={() => onSelectTab('pricing')}
-            className="hidden rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 xl:inline-flex"
+            className="hidden rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 xl:inline-flex"
           >
-            {planBadge}
+            100% Free · Unlimited
           </button>
 
           {workspace.id === 'demo' && (
@@ -150,10 +139,10 @@ export function Navbar({
               type="button"
               onClick={onResetDemo}
               disabled={busyAction !== null}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset Demo</span>
+              <span>Reset demo</span>
             </button>
           )}
         </div>

@@ -26,9 +26,9 @@ Instead of taking over your schedule with rescheduling clutter or charging per-p
 - **Live Split Calendar Sandbox + Real OAuth & Webhooks**:
   - Works immediately with 3 seeded calendars (Google Work, Outlook Client, Personal Gmail) backed by Netlify Blobs (`strong` consistency) and automatic in-memory fallback.
   - Production Google Calendar (`watch` + `syncToken`) and Microsoft Graph (`subscription` + `deltaLink`) handlers in [`netlify/lib/router.ts`](netlify/lib/router.ts) plus 12-hour push channel renewal cron in [`netlify/functions/renew-watches.mts`](netlify/functions/renew-watches.mts).
-- **Flat Pricing & 1-Click Legacy Clutter Cleaner**:
+- **100% Free Forever & 1-Click Legacy Clutter Cleaner**:
   - Purge legacy `[Reclaim.ai]` and `Synced via SyncGene` clutter events cleanly without touching real meetings.
-  - Built around `$5/month flat` or `$39 lifetime` for unlimited calendar connections.
+  - 100% Free Forever (`$0/month`) for unlimited calendar connections — no trials, no credit card, and no per-pair fees.
 
 ## Local Development
 

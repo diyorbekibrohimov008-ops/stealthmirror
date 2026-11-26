@@ -6,7 +6,6 @@ import {
   ExternalLink,
   GitBranch,
   KeyRound,
-  Lock,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -51,7 +50,7 @@ interface SyncMatrixPanelProps {
   onDeleteRule: (ruleId: string) => Promise<void>;
 }
 
-const COLOR_SWATCHES = ['#0EA5E9', '#0F766E', '#10B981', '#F59E0B', '#EC4899', '#0891B2'];
+const COLOR_SWATCHES = ['#0EA5E9', '#0F766E', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6'];
 const SAFE_BUSY_TITLES = ['Busy', 'Busy — Blocked', 'Unavailable', 'Private Block'];
 
 export function SyncMatrixPanel({
@@ -67,9 +66,9 @@ export function SyncMatrixPanel({
   onDeleteRule,
 }: SyncMatrixPanelProps) {
   const [provider, setProvider] = useState<CalendarProvider>('google');
-  const [label, setLabel] = useState('Advisory Board Gmail');
-  const [email, setEmail] = useState('alex.advisory@gmail.com');
-  const [color, setColor] = useState('#8B5CF6');
+  const [label, setLabel] = useState('Side Project Gmail');
+  const [email, setEmail] = useState('alex.sideproject@gmail.com');
+  const [color, setColor] = useState(COLOR_SWATCHES[0]);
   const [autoMesh, setAutoMesh] = useState(true);
 
   const [sourceAccountId, setSourceAccountId] = useState(accounts[0]?.id ?? '');
@@ -120,41 +119,40 @@ export function SyncMatrixPanel({
     const url = `/api/oauth/${
       oauthProvider === 'google' ? 'google' : 'microsoft'
     }/start?workspaceId=${encodeURIComponent(workspaceId)}&label=${encodeURIComponent(
-      label.trim() || (oauthProvider === 'google' ? 'Google Calendar' : 'Outlook 365')
+      label.trim() || (oauthProvider === 'google' ? 'Google Calendar' : 'Outlook')
     )}`;
     window.location.href = url;
   }
 
   return (
     <div className="space-y-6">
-      {/* Connected Accounts + Instant Sandbox & Real OAuth */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      {/* Connected Calendars + Connect a Calendar */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Connected Calendars ({accounts.length} Connected · Unlimited Included)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Flat $5/mo or $39 lifetime — connect 2 or 20 accounts with $0 per-pair fees.
+              <h1 className="text-base font-bold text-slate-900">
+                Connected calendars ({accounts.length})
+              </h1>
+              <p className="mt-0.5 text-xs text-slate-500">
+                100% Free forever — connect 2 or 20 accounts with $0 fees.
               </p>
             </div>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-              $0 / extra account
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+              $0 / forever
             </span>
           </div>
 
-          <div className="mt-3 space-y-2.5">
+          <div className="mt-4 space-y-2.5">
             {accounts.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">
-                No accounts connected yet. Use the form on the right to add an instant sandbox
-                calendar or real OAuth connection.
+              <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+                No calendars connected yet. Add your first calendar using the form on the right.
               </p>
             ) : (
               accounts.map((acc) => (
                 <div
                   key={acc.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5 text-xs"
                 >
                   <div className="flex items-center gap-3">
                     <span
@@ -162,20 +160,17 @@ export function SyncMatrixPanel({
                       style={{ backgroundColor: acc.color }}
                     />
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-slate-900">{acc.label}</span>
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-600">
-                          {acc.provider}
+                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                          {acc.provider === 'google' ? 'Google' : 'Outlook'}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">
                           <CheckCircle2 className="h-3 w-3" />
-                          {acc.mode === 'oauth' ? 'OAuth Active' : 'Sandbox Live'}
+                          {acc.mode === 'oauth' ? 'Connected' : 'Demo mode'}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
-                        {acc.email} · Watch channel:{' '}
-                        <span className="font-mono">{acc.watchChannelId ?? 'pending'}</span>
-                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">{acc.email}</p>
                     </div>
                   </div>
 
@@ -183,9 +178,9 @@ export function SyncMatrixPanel({
                     type="button"
                     onClick={() => void onDeleteAccount(acc.id)}
                     disabled={busyAction !== null}
-                    className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2 className="h-3.5 w-3.5" />
                     <span>Disconnect</span>
                   </button>
                 </div>
@@ -194,16 +189,14 @@ export function SyncMatrixPanel({
           </div>
         </section>
 
-        {/* Add Account Card */}
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs lg:col-span-2">
-          <h3 className="text-sm font-semibold text-slate-900">
-            Add Calendar Account
-          </h3>
+        {/* Connect a Calendar Form */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2">
+          <h2 className="text-base font-bold text-slate-900">Connect a calendar</h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Test instantly in Sandbox or authorize live Google / Microsoft Graph OAuth.
+            Add a test calendar instantly or connect a live Google or Outlook account.
           </p>
 
-          <form onSubmit={(e) => void handleAddSandboxAccount(e)} className="mt-3 space-y-3">
+          <form onSubmit={(e) => void handleAddSandboxAccount(e)} className="mt-4 space-y-3.5">
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -225,34 +218,34 @@ export function SyncMatrixPanel({
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                Outlook / M365
+                Outlook / Microsoft 365
               </button>
             </div>
 
             <label className="block text-xs">
-              <span className="mb-1 block font-medium text-slate-700">Account Label</span>
+              <span className="mb-1 block font-medium text-slate-700">Calendar nickname</span>
               <input
                 type="text"
                 required
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs focus:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
               />
             </label>
 
             <label className="block text-xs">
-              <span className="mb-1 block font-medium text-slate-700">Email Address</span>
+              <span className="mb-1 block font-medium text-slate-700">Email address</span>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs focus:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
               />
             </label>
 
             <div className="text-xs">
-              <span className="mb-1.5 block font-medium text-slate-700">Accent Color</span>
+              <span className="mb-1.5 block font-medium text-slate-700">Color</span>
               <div className="flex items-center gap-2">
                 {COLOR_SWATCHES.map((swatch) => (
                   <button
@@ -276,27 +269,27 @@ export function SyncMatrixPanel({
                 onChange={(e) => setAutoMesh(e.target.checked)}
                 className="h-4 w-4 rounded border-slate-300"
               />
-              <span>Auto-link bidirectional "Busy" rules with primary calendar</span>
+              <span>Automatically sync both ways with my first calendar</span>
             </label>
 
             <button
               type="submit"
               disabled={busyAction !== null}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
             >
-              <Plus className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Add Sandbox Account Instantly</span>
+              <Plus className="h-4 w-4 text-emerald-400" />
+              <span>Connect calendar</span>
             </button>
           </form>
 
-          {/* Real OAuth Section */}
-          <div className="mt-4 border-t border-slate-100 pt-3">
+          {/* Optional Live Account Sign-In */}
+          <div className="mt-5 border-t border-slate-100 pt-4">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
               <KeyRound className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Production OAuth 2.0 Credentials</span>
+              <span>Sign in with a live account</span>
             </div>
 
-            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => handleOAuthClick('google')}
@@ -305,7 +298,7 @@ export function SyncMatrixPanel({
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span>
-                  {oauth.googleConfigured ? 'Connect Real Google' : 'Google OAuth (Env needed)'}
+                  {oauth.googleConfigured ? 'Connect Google' : 'Google (Setup needed)'}
                 </span>
               </button>
 
@@ -317,51 +310,48 @@ export function SyncMatrixPanel({
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span>
-                  {oauth.microsoftConfigured
-                    ? 'Connect Real Outlook'
-                    : 'Microsoft OAuth (Env needed)'}
+                  {oauth.microsoftConfigured ? 'Connect Outlook' : 'Outlook (Setup needed)'}
                 </span>
               </button>
             </div>
 
-            <div className="mt-2.5 space-y-1.5 rounded-lg bg-slate-50 p-2.5 text-[11px] text-slate-600">
-              <p className="font-medium text-slate-700">
-                Production OAuth Redirect &amp; Webhook URLs:
-              </p>
-              {[
-                { label: 'Google Callback', value: oauth.googleCallbackUrl },
-                { label: 'Microsoft Callback', value: oauth.microsoftCallbackUrl },
-              ].map((row) => (
-                <div key={row.label} className="flex items-center justify-between gap-2">
-                  <span className="truncate font-mono text-[10px]">
-                    {row.label}: {row.value}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy(row.value)}
-                    className="shrink-0 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] hover:bg-slate-100"
-                  >
-                    {copiedUrl === row.value ? 'Copied' : <Copy className="h-3 w-3" />}
-                  </button>
-                </div>
-              ))}
-            </div>
+            <details className="mt-3 rounded-lg bg-slate-50 p-2.5 text-[11px] text-slate-600">
+              <summary className="cursor-pointer font-medium text-slate-700">
+                Developer setup URLs
+              </summary>
+              <div className="mt-2 space-y-1.5">
+                {[
+                  { label: 'Google redirect', value: oauth.googleCallbackUrl },
+                  { label: 'Microsoft redirect', value: oauth.microsoftCallbackUrl },
+                ].map((row) => (
+                  <div key={row.label} className="flex items-center justify-between gap-2">
+                    <span className="truncate font-mono text-[10px]">
+                      {row.label}: {row.value}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy(row.value)}
+                      className="shrink-0 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] hover:bg-slate-100"
+                    >
+                      {copiedUrl === row.value ? 'Copied' : <Copy className="h-3 w-3" />}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </details>
           </div>
         </section>
       </div>
 
-      {/* Directed Sync Rule Matrix */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2">
-            <GitBranch className="h-4 w-4 text-slate-700" />
+      {/* Sync Pairs Section */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-2.5">
+            <GitBranch className="h-4.5 w-4.5 text-slate-700" />
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Directional Sync Rules Matrix
-              </h2>
+              <h2 className="text-base font-bold text-slate-900">Sync pairs</h2>
               <p className="text-xs text-slate-500">
-                Configure exactly how each calendar mirrors clean, locked "Busy" blocks without
-                takeover clutter.
+                Choose which calendar sends private &ldquo;Busy&rdquo; blocks to another.
               </p>
             </div>
           </div>
@@ -369,7 +359,7 @@ export function SyncMatrixPanel({
           {accounts.length >= 2 && (
             <div className="flex flex-wrap items-center gap-2">
               <select
-                aria-label="Source account"
+                aria-label="Source calendar"
                 value={resolvedSourceId}
                 onChange={(e) => setSourceAccountId(e.target.value)}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
@@ -384,7 +374,7 @@ export function SyncMatrixPanel({
               <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
 
               <select
-                aria-label="Target account"
+                aria-label="Destination calendar"
                 value={resolvedTargetId}
                 onChange={(e) => setTargetAccountId(e.target.value)}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
@@ -399,14 +389,14 @@ export function SyncMatrixPanel({
               </select>
 
               <select
-                aria-label="Mirrored title label"
+                aria-label="Label shown on synced calendar"
                 value={newRuleBusyTitle}
                 onChange={(e) => setNewRuleBusyTitle(e.target.value)}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
               >
                 {SAFE_BUSY_TITLES.map((lbl) => (
                   <option key={lbl} value={lbl}>
-                    Label: {lbl}
+                    Show as: {lbl}
                   </option>
                 ))}
               </select>
@@ -430,111 +420,117 @@ export function SyncMatrixPanel({
                     skipAllDayEvents: true,
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Sync Route</span>
+                <Plus className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Add sync pair</span>
               </button>
             </div>
           )}
         </div>
 
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[740px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
-                <th className="py-2 pr-3 font-medium">Route (Source &rarr; Target)</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 font-medium">Masked Title</th>
-                <th className="px-3 py-2 font-medium">Lock Block</th>
-                <th className="px-3 py-2 font-medium">Skip Free</th>
-                <th className="px-3 py-2 font-medium">Skip Declined</th>
-                <th className="px-3 py-2 font-medium">Skip All-Day</th>
-                <th className="py-2 pl-3 text-right font-medium">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rules.map((rule) => {
-                const src = accountMap.get(rule.sourceAccountId);
-                const tgt = accountMap.get(rule.targetAccountId);
-                return (
-                  <tr key={rule.id} className="hover:bg-slate-50/70">
-                    <td className="py-2.5 pr-3 font-medium text-slate-900">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span>{src?.label ?? rule.sourceAccountId}</span>
-                        <ArrowRight className="h-3 w-3 text-slate-400" />
-                        <span>{tgt?.label ?? rule.targetAccountId}</span>
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void onUpdateRule(rule.id, { enabled: !rule.enabled })
-                        }
-                        disabled={busyAction !== null}
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${
-                          rule.enabled
-                            ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                            : 'bg-slate-100 text-slate-500 ring-slate-200'
-                        }`}
-                      >
-                        {rule.enabled ? 'ACTIVE' : 'PAUSED'}
-                      </button>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <select
-                        aria-label="Rule busy title"
-                        value={rule.busyTitle}
-                        onChange={(e) =>
-                          void onUpdateRule(rule.id, { busyTitle: e.target.value })
-                        }
-                        className="rounded border border-slate-200 bg-white px-2 py-1 text-xs"
-                      >
-                        {SAFE_BUSY_TITLES.map((lbl) => (
-                          <option key={lbl} value={lbl}>
-                            {lbl}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    {(
-                      [
-                        { key: 'lockMirrored', val: rule.lockMirrored },
-                        { key: 'skipFreeEvents', val: rule.skipFreeEvents },
-                        { key: 'skipDeclinedEvents', val: rule.skipDeclinedEvents },
-                        { key: 'skipAllDayEvents', val: rule.skipAllDayEvents },
-                      ] as const
-                    ).map((toggle) => (
-                      <td key={toggle.key} className="px-3 py-2.5">
-                        <input
-                          type="checkbox"
-                          checked={toggle.val}
-                          onChange={(e) =>
-                            void onUpdateRule(rule.id, {
-                              [toggle.key]: e.target.checked,
-                            })
-                          }
-                          className="h-4 w-4 rounded border-slate-300 text-slate-900"
-                        />
+          {rules.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+              No sync pairs yet. Connect at least 2 calendars and click &ldquo;Add sync pair&rdquo; above.
+            </p>
+          ) : (
+            <table className="w-full min-w-[700px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-xs text-slate-500">
+                  <th className="py-2.5 pr-3 font-medium">Sync direction</th>
+                  <th className="px-3 py-2.5 font-medium">Status</th>
+                  <th className="px-3 py-2.5 font-medium">Shown as</th>
+                  <th className="px-3 py-2.5 font-medium">Lock block</th>
+                  <th className="px-3 py-2.5 font-medium">Skip Free</th>
+                  <th className="px-3 py-2.5 font-medium">Skip Declined</th>
+                  <th className="px-3 py-2.5 font-medium">Skip All-Day</th>
+                  <th className="py-2.5 pl-3 text-right font-medium">Remove</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {rules.map((rule) => {
+                  const src = accountMap.get(rule.sourceAccountId);
+                  const tgt = accountMap.get(rule.targetAccountId);
+                  return (
+                    <tr key={rule.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 pr-3 font-medium text-slate-900">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>{src?.label ?? rule.sourceAccountId}</span>
+                          <ArrowRight className="h-3 w-3 text-slate-400" />
+                          <span>{tgt?.label ?? rule.targetAccountId}</span>
+                        </span>
                       </td>
-                    ))}
-                    <td className="py-2.5 pl-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => void onDeleteRule(rule.id)}
-                        disabled={busyAction !== null}
-                        className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] text-slate-600 hover:bg-rose-50 hover:text-rose-700"
-                      >
-                        <Lock className="h-3 w-3" />
-                        <span>Remove</span>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      <td className="px-3 py-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void onUpdateRule(rule.id, { enabled: !rule.enabled })
+                          }
+                          disabled={busyAction !== null}
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ${
+                            rule.enabled
+                              ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                              : 'bg-slate-100 text-slate-500 ring-slate-200'
+                          }`}
+                        >
+                          {rule.enabled ? 'Active' : 'Paused'}
+                        </button>
+                      </td>
+                      <td className="px-3 py-3">
+                        <select
+                          aria-label="Rule busy title"
+                          value={rule.busyTitle}
+                          onChange={(e) =>
+                            void onUpdateRule(rule.id, { busyTitle: e.target.value })
+                          }
+                          className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs"
+                        >
+                          {SAFE_BUSY_TITLES.map((lbl) => (
+                            <option key={lbl} value={lbl}>
+                              {lbl}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      {(
+                        [
+                          { key: 'lockMirrored', val: rule.lockMirrored },
+                          { key: 'skipFreeEvents', val: rule.skipFreeEvents },
+                          { key: 'skipDeclinedEvents', val: rule.skipDeclinedEvents },
+                          { key: 'skipAllDayEvents', val: rule.skipAllDayEvents },
+                        ] as const
+                      ).map((toggle) => (
+                        <td key={toggle.key} className="px-3 py-3">
+                          <input
+                            type="checkbox"
+                            checked={toggle.val}
+                            onChange={(e) =>
+                              void onUpdateRule(rule.id, {
+                                [toggle.key]: e.target.checked,
+                              })
+                            }
+                            className="h-4 w-4 rounded border-slate-300 text-slate-900"
+                          />
+                        </td>
+                      ))}
+                      <td className="py-3 pl-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => void onDeleteRule(rule.id)}
+                          disabled={busyAction !== null}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Remove</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
       </section>
     </div>

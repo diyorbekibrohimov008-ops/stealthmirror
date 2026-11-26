@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeftRight,
   ArrowRight,
   CalendarPlus,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Eye,
   Lock,
   Plus,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Zap,
 } from 'lucide-react';
@@ -74,14 +76,14 @@ interface SplitCalendarCanvasProps {
 
 type DayFilter = 'all' | 'today' | 'tomorrow';
 
-function ProviderPill({ provider }: { provider: CalendarAccount['provider'] }) {
+function ProviderLabel({ provider }: { provider: CalendarAccount['provider'] }) {
   return provider === 'google' ? (
-    <span className="inline-flex items-center rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-sky-200">
+    <span className="inline-flex items-center rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
       Google
     </span>
   ) : (
-    <span className="inline-flex items-center rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 ring-1 ring-teal-200">
-      Outlook 365
+    <span className="inline-flex items-center rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-800">
+      Outlook
     </span>
   );
 }
@@ -104,14 +106,15 @@ export function SplitCalendarCanvas({
   const days = useMemo(() => getUtcTodayAndTomorrowKeys(), []);
   const [dayFilter, setDayFilter] = useState<DayFilter>('all');
   const [showComposer, setShowComposer] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const [accountId, setAccountId] = useState<string>(accounts[0]?.id ?? '');
-  const [title, setTitle] = useState('Acquisition Term Sheet Review');
+  const [title, setTitle] = useState('Team Planning Call');
   const [description, setDescription] = useState(
-    'Confidential folder & valuation spreadsheet — do not share with external contractors.'
+    'Private notes and meeting link — hidden from other calendars.'
   );
-  const [location, setLocation] = useState('Executive Boardroom / Zoom');
-  const [attendeesRaw, setAttendeesRaw] = useState('ceo@acme.io, counsel@firm.com');
+  const [location, setLocation] = useState('Conference Room B');
+  const [attendeesRaw, setAttendeesRaw] = useState('alex@acme.io, manager@acme.io');
   const [dayKey, setDayKey] = useState(days.todayKey);
   const [startHour, setStartHour] = useState(14);
   const [durationHours, setDurationHours] = useState(1);
@@ -209,20 +212,25 @@ export function SplitCalendarCanvas({
     setShowComposer(false);
   }
 
-  async function handleQuickConfidentialEvent() {
+  async function handleQuickPrivateMeeting() {
     if (!selectedAccountId) return;
     await onCreateEvent({
       accountId: selectedAccountId,
-      title: 'Confidential M&A LOI Negotiation',
-      description: 'Internal link: https://vault.acme.io/loi-term-sheet — strict NDA',
-      location: 'Private Suite 1200',
-      attendees: ['cfo@acme.io', 'partner@lawfirm.com'],
+      title: 'Private Doctor Appointment',
+      description: 'Personal notes — never shown on work calendars.',
+      location: 'Downtown Clinic',
+      attendees: ['clinic@example.com'],
       startIso: buildUtcIsoForDayHour(days.todayKey, 15, 0),
       endIso: buildUtcIsoForDayHour(days.todayKey, 16, 0),
       allDay: false,
       showAs: 'busy',
       responseStatus: 'accepted',
     });
+  }
+
+  function handleInspectEvent(eventId: string) {
+    setInspectedEventId(eventId);
+    setShowAdvanced(true);
   }
 
   function filterEventsForAccount(accId: string): CalendarEvent[] {
@@ -238,105 +246,142 @@ export function SplitCalendarCanvas({
   }
 
   return (
-    <div className="space-y-5">
-      {/* Positioning + KPI Strip */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Push Latency</span>
-            <Zap className="h-3.5 w-3.5 text-emerald-600" />
+    <div className="space-y-6">
+      {/* Plain-English Intro + Primary Action + 1-2-3 Guide */}
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
+        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="max-w-2xl">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              Private calendar sync, made simple
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Keep your work and personal calendars in sync automatically — other calendars only
+              see &ldquo;Busy&rdquo;, never your private event titles. 100% free.
+            </p>
           </div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold text-slate-900">
-              {stats.avgLatencyMs}ms
-            </span>
-            <span className="text-[11px] font-medium text-emerald-700">
-              vs 15–30m SyncGene
-            </span>
-          </div>
-        </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Metadata Protection</span>
-            <Lock className="h-3.5 w-3.5 text-slate-800" />
-          </div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold text-slate-900">
-              {stats.leaksCount} Leaks
-            </span>
-            <span className="text-[11px] text-slate-500">
-              {stats.mirroredBlockCount} Busy mirrors locked
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Loop Guard Engine</span>
-            <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
-          </div>
-          <div className="mt-1 flex items-baseline justify-between gap-2">
-            <span className="font-mono text-2xl font-bold text-slate-900">
-              {stats.loopsBlocked} Blocked
-            </span>
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={() => void onTestLoopGuard()}
-              disabled={busyAction !== null || stats.mirroredBlockCount === 0}
-              className="rounded bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-100 disabled:opacity-40"
+              onClick={onOpenConnectTab}
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800"
             >
-              Test Loop
+              <Plus className="h-4 w-4 text-emerald-400" />
+              <span>Connect a calendar</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowComposer((prev) => !prev)}
+              disabled={accounts.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <CalendarPlus className="h-4 w-4 text-slate-500" />
+              <span>Add test event</span>
             </button>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Connected Accounts</span>
-            <Sparkles className="h-3.5 w-3.5 text-sky-600" />
+        {/* Simple Visual 1-2-3 Guide */}
+        <div className="mt-6 grid grid-cols-1 gap-3 border-t border-slate-100 pt-5 md:grid-cols-3">
+          <div className="flex items-start gap-3 rounded-xl bg-slate-50/80 p-3.5">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">
+              1
+            </span>
+            <div>
+              <p className="text-xs font-semibold text-slate-900">Connect your calendars</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                Link Google or Outlook calendars — unlimited accounts, $0 forever.
+              </p>
+            </div>
           </div>
-          <div className="mt-1 flex items-baseline justify-between gap-2">
-            <span className="font-mono text-2xl font-bold text-slate-900">
-              {stats.accountCount} / &infin;
+
+          <div className="flex items-start gap-3 rounded-xl bg-slate-50/80 p-3.5">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">
+              2
             </span>
-            <span className="text-[11px] font-medium text-emerald-700">
-              $5 flat (saves ~${Math.max(0, stats.estimatedSyncGeneMonthlyUsd - 5)}/mo)
+            <div>
+              <p className="text-xs font-semibold text-slate-900">Pick which calendars sync</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                Choose one-way or two-way sync pairs in the Sync Rules tab.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-xl bg-slate-50/80 p-3.5">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+              3
             </span>
+            <div>
+              <p className="text-xs font-semibold text-slate-900">Stay private automatically</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                Other calendars only see a locked &ldquo;Busy&rdquo; block — never titles or notes.
+              </p>
+            </div>
           </div>
         </div>
+
+        {/* Calm Calendar Bridge Summary */}
+        {accounts.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/50 px-4 py-3 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center gap-2">
+              {accounts.map((acc, idx) => (
+                <div key={acc.id} className="inline-flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-800">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: acc.color }}
+                    />
+                    {acc.label}
+                  </span>
+                  {idx < accounts.length - 1 && (
+                    <ArrowLeftRight className="h-3.5 w-3.5 text-emerald-600" />
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="font-medium text-slate-700">
+                {stats.activeRuleCount} active sync pair{stats.activeRuleCount === 1 ? '' : 's'}
+              </span>
+              <span className="text-slate-300">·</span>
+              <span className="font-medium text-emerald-700">
+                100% Free (saves ~${stats.estimatedSyncGeneMonthlyUsd}/mo)
+              </span>
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* Legacy clutter banner if Reclaim or SyncGene clutter exists */}
+      {/* Old Calendar Clutter Banner */}
       {stats.legacyClutterCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-950">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-950">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-            <div>
+            <p>
               <span className="font-semibold">
-                {stats.legacyClutterCount} legacy Reclaim.ai / SyncGene clutter event(s)
+                {stats.legacyClutterCount} leftover event{stats.legacyClutterCount === 1 ? '' : 's'} from Reclaim.ai or SyncGene
               </span>{' '}
-              still sit on your calendars. Purge them cleanly without touching real meetings.
-            </div>
+              found on your calendars. Remove them safely without touching your real meetings.
+            </p>
           </div>
           <button
             type="button"
             onClick={() => void onCleanupLegacy()}
             disabled={busyAction !== null}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white shadow-xs hover:bg-amber-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            <span>Purge Legacy Bloat</span>
+            <span>Remove old clutter</span>
           </button>
         </div>
       )}
 
-      {/* Action Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Calendar Controls Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
           {(
             [
-              { id: 'all', label: '2-Day Split (Today + Tomorrow)' },
+              { id: 'all', label: 'Today & Tomorrow' },
               { id: 'today', label: days.todayLabel },
               { id: 'tomorrow', label: days.tomorrowLabel },
             ] as const
@@ -345,10 +390,10 @@ export function SplitCalendarCanvas({
               key={option.id}
               type="button"
               onClick={() => setDayFilter(option.id)}
-              className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 dayFilter === option.id
                   ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               {option.label}
@@ -356,60 +401,42 @@ export function SplitCalendarCanvas({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleQuickConfidentialEvent()}
-            disabled={busyAction !== null || accounts.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-          >
-            <Zap className="h-3.5 w-3.5 text-emerald-600" />
-            <span>1-Click M&amp;A Sync Test</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowComposer((prev) => !prev)}
-            disabled={accounts.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 disabled:opacity-50"
-          >
-            <CalendarPlus className="h-3.5 w-3.5 text-emerald-400" />
-            <span>+ New Event</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenConnectTab}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Calendar</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void handleQuickPrivateMeeting()}
+          disabled={busyAction !== null || accounts.length === 0}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-50"
+        >
+          <Zap className="h-3.5 w-3.5 text-emerald-600" />
+          <span>Try a sample private meeting</span>
+        </button>
       </div>
 
       {/* Inline Event Composer */}
       {showComposer && (
         <form
           onSubmit={(e) => void handleComposerSubmit(e)}
-          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
         >
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
-              Create Source Meeting (Watch Instant Stealth Mirror)
-            </h3>
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Add a calendar event</h2>
+              <p className="text-xs text-slate-500">
+                Create an event on one calendar to watch a private &ldquo;Busy&rdquo; block appear on synced calendars.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setShowComposer(false)}
-              className="text-xs text-slate-500 hover:text-slate-900"
+              className="rounded-lg px-2.5 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             >
               Close
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs">
-              <span className="mb-1 block font-medium text-slate-700">Source Calendar</span>
+              <span className="mb-1 block font-medium text-slate-700">Calendar</span>
               <select
                 value={selectedAccountId}
                 onChange={(e) => setAccountId(e.target.value)}
@@ -417,7 +444,7 @@ export function SplitCalendarCanvas({
               >
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
-                    {acc.label} ({acc.provider})
+                    {acc.label} ({acc.provider === 'google' ? 'Google' : 'Outlook'})
                   </option>
                 ))}
               </select>
@@ -425,7 +452,7 @@ export function SplitCalendarCanvas({
 
             <label className="text-xs sm:col-span-2">
               <span className="mb-1 block font-medium text-slate-700">
-                Confidential Meeting Title (Never Mirrored)
+                Event title (kept private on this calendar)
               </span>
               <input
                 type="text"
@@ -433,12 +460,12 @@ export function SplitCalendarCanvas({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-900 focus:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
-                placeholder="e.g., Executive Comp Review"
+                placeholder="e.g., Doctor Appointment"
               />
             </label>
 
             <label className="text-xs">
-              <span className="mb-1 block font-medium text-slate-700">Day (UTC)</span>
+              <span className="mb-1 block font-medium text-slate-700">Day</span>
               <select
                 value={dayKey}
                 onChange={(e) => setDayKey(e.target.value)}
@@ -450,7 +477,7 @@ export function SplitCalendarCanvas({
             </label>
 
             <label className="text-xs">
-              <span className="mb-1 block font-medium text-slate-700">Start Hour (UTC)</span>
+              <span className="mb-1 block font-medium text-slate-700">Start time (UTC)</span>
               <select
                 value={startHour}
                 disabled={allDay}
@@ -466,34 +493,34 @@ export function SplitCalendarCanvas({
             </label>
 
             <label className="text-xs">
-              <span className="mb-1 block font-medium text-slate-700">Duration</span>
+              <span className="mb-1 block font-medium text-slate-700">Length</span>
               <select
                 value={durationHours}
                 disabled={allDay}
                 onChange={(e) => setDurationHours(Number(e.target.value))}
                 className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40 disabled:bg-slate-100"
               >
-                <option value={1}>60 min</option>
-                <option value={2}>120 min</option>
+                <option value={1}>1 hour</option>
+                <option value={2}>2 hours</option>
               </select>
             </label>
 
             <label className="text-xs">
-              <span className="mb-1 block font-medium text-slate-700">Show As Policy</span>
+              <span className="mb-1 block font-medium text-slate-700">Availability</span>
               <select
                 value={showAs}
                 onChange={(e) => setShowAs(e.target.value as EventShowAs)}
                 className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
               >
-                <option value="busy">Busy (Mirrors to targets)</option>
-                <option value="oof">Out of Office (Mirrors)</option>
-                <option value="free">Free (Skipped cleanly)</option>
-                <option value="tentative">Tentative (Mirrors)</option>
+                <option value="busy">Busy (syncs to other calendars)</option>
+                <option value="oof">Out of office (syncs)</option>
+                <option value="free">Free (skipped automatically)</option>
+                <option value="tentative">Tentative (syncs)</option>
               </select>
             </label>
 
             <label className="text-xs">
-              <span className="mb-1 block font-medium text-slate-700">RSVP Status</span>
+              <span className="mb-1 block font-medium text-slate-700">RSVP</span>
               <select
                 value={responseStatus}
                 onChange={(e) =>
@@ -502,13 +529,13 @@ export function SplitCalendarCanvas({
                 className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
               >
                 <option value="accepted">Accepted</option>
-                <option value="declined">Declined (Skipped cleanly)</option>
+                <option value="declined">Declined (skipped automatically)</option>
               </select>
             </label>
 
             <label className="text-xs sm:col-span-2">
               <span className="mb-1 block font-medium text-slate-700">
-                Secret Notes / URL (Stripped on Mirror)
+                Notes (never shared)
               </span>
               <input
                 type="text"
@@ -519,9 +546,7 @@ export function SplitCalendarCanvas({
             </label>
 
             <label className="text-xs">
-              <span className="mb-1 block font-medium text-slate-700">
-                Location (Stripped)
-              </span>
+              <span className="mb-1 block font-medium text-slate-700">Location (never shared)</span>
               <input
                 type="text"
                 value={location}
@@ -531,9 +556,7 @@ export function SplitCalendarCanvas({
             </label>
 
             <label className="text-xs">
-              <span className="mb-1 block font-medium text-slate-700">
-                Attendees CSV (Stripped)
-              </span>
+              <span className="mb-1 block font-medium text-slate-700">Guests (never shared)</span>
               <input
                 type="text"
                 value={attendeesRaw}
@@ -543,7 +566,7 @@ export function SplitCalendarCanvas({
             </label>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5">
             <label className="inline-flex items-center gap-2 text-xs text-slate-700">
               <input
                 type="checkbox"
@@ -551,7 +574,7 @@ export function SplitCalendarCanvas({
                 onChange={(e) => setAllDay(e.target.checked)}
                 className="h-4 w-4 rounded border-slate-300 text-slate-900"
               />
-              <span>All-Day event (skipped by default per All-Day policy)</span>
+              <span>All-day event (skipped by default)</span>
             </label>
 
             <button
@@ -560,33 +583,33 @@ export function SplitCalendarCanvas({
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
             >
               <Zap className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Save &amp; Sync Across Accounts</span>
+              <span>Save and sync</span>
             </button>
           </div>
         </form>
       )}
 
-      {/* Multi-Account Side-by-Side Calendar Grid */}
+      {/* Side-by-Side Connected Calendars */}
       {accounts.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="text-sm font-semibold text-slate-900">
-            No calendars connected in this workspace yet.
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <p className="text-base font-semibold text-slate-900">
+            No calendars connected yet
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Add unlimited Google Workspace or Microsoft Outlook calendars to start sub-second
-            mirroring.
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
+            Connect two or more Google or Outlook calendars to keep your availability in sync
+            privately — completely free forever.
           </p>
           <button
             type="button"
             onClick={onOpenConnectTab}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Connect First Calendar</span>
+            <Plus className="h-4 w-4 text-emerald-400" />
+            <span>Connect your first calendar</span>
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {accounts.map((acc) => {
             const accEvents = filterEventsForAccount(acc.id);
             const outboundRules = rules.filter(
@@ -596,10 +619,10 @@ export function SplitCalendarCanvas({
             return (
               <div
                 key={acc.id}
-                className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-xs"
+                className="flex flex-col rounded-2xl border border-slate-200/90 bg-white shadow-xs"
               >
-                {/* Account Header */}
-                <div className="border-b border-slate-200 px-4 py-3">
+                {/* Calendar Column Header */}
+                <div className="border-b border-slate-100 px-4 py-3.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -607,32 +630,30 @@ export function SplitCalendarCanvas({
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ backgroundColor: acc.color }}
                         />
-                        <h3 className="truncate text-sm font-semibold text-slate-900">
+                        <h2 className="truncate text-sm font-semibold text-slate-900">
                           {acc.label}
-                        </h3>
-                        <ProviderPill provider={acc.provider} />
+                        </h2>
+                        <ProviderLabel provider={acc.provider} />
                       </div>
                       <p className="mt-0.5 truncate text-xs text-slate-500">{acc.email}</p>
                     </div>
 
-                    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                      {acc.mode === 'oauth' ? 'Live OAuth' : 'Live Sandbox'}
+                    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                      {acc.mode === 'oauth' ? 'Connected' : 'Demo'}
                     </span>
                   </div>
 
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>Mirrors out to {outboundRules.length} target(s)</span>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      {accEvents.length} event(s)
-                    </span>
-                  </div>
+                  <p className="mt-2 text-xs text-slate-500">
+                    Syncs to {outboundRules.length} calendar{outboundRules.length === 1 ? '' : 's'} ·{' '}
+                    {accEvents.length} event{accEvents.length === 1 ? '' : 's'}
+                  </p>
                 </div>
 
-                {/* Events Column */}
-                <div className="flex-1 space-y-2.5 p-3">
+                {/* Calendar Events List */}
+                <div className="flex-1 space-y-3 p-3.5">
                   {accEvents.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-slate-200 p-5 text-center text-xs text-slate-400">
-                      No events in this date window.
+                    <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
+                      No events scheduled for this view.
                     </div>
                   ) : (
                     accEvents.map((evt) => {
@@ -658,31 +679,30 @@ export function SplitCalendarCanvas({
                         return (
                           <div
                             key={evt.id}
-                            className="stealth-hatch rounded-lg border border-slate-800 bg-slate-900 p-3 text-white shadow-xs"
+                            className="stealth-hatch rounded-xl border border-slate-800 bg-slate-900 p-3.5 text-white shadow-xs"
                           >
-                            <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5">
                                 <Lock className="h-3.5 w-3.5 text-emerald-400" />
-                                <span className="text-xs font-bold tracking-wide">
-                                  {evt.title}
-                                </span>
+                                <span className="text-xs font-semibold">{evt.title}</span>
                               </div>
-                              <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300 ring-1 ring-slate-700">
-                                LOCKED · PRIVATE
+                              <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                                Private · Locked
                               </span>
                             </div>
 
-                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
-                              <span className="inline-flex items-center gap-1">
-                                <Clock className="h-3 w-3 text-slate-400" />
+                            <p className="mt-1.5 flex items-center gap-1 text-[11px] text-slate-300">
+                              <Clock className="h-3 w-3 text-slate-400" />
+                              <span>
                                 {dayTag} · {timeText}
                               </span>
-                              {originAcc && (
-                                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                                  Origin: {originAcc.label} (Zero Title Leak)
-                                </span>
-                              )}
-                            </div>
+                            </p>
+
+                            {originAcc && (
+                              <p className="mt-1 text-[11px] text-slate-400">
+                                From {originAcc.label} — title and details hidden
+                              </p>
+                            )}
 
                             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                               <button
@@ -694,27 +714,18 @@ export function SplitCalendarCanvas({
                                   })
                                 }
                                 disabled={busyAction !== null}
-                                className="rounded bg-slate-800 px-2 py-1 text-[10px] font-medium text-amber-300 ring-1 ring-slate-700 hover:bg-slate-700"
+                                className="rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
                               >
-                                Try Edit (+1h Lock Test)
+                                Test edit lock
                               </button>
 
                               <button
                                 type="button"
-                                onClick={() => void onTestLoopGuard(evt.id)}
-                                disabled={busyAction !== null}
-                                className="rounded bg-slate-800 px-2 py-1 text-[10px] font-medium text-violet-300 ring-1 ring-slate-700 hover:bg-slate-700"
-                              >
-                                Test Loop Guard
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => setInspectedEventId(evt.id)}
-                                className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-1 text-[10px] font-medium text-emerald-300 ring-1 ring-slate-700 hover:bg-slate-700"
+                                onClick={() => handleInspectEvent(evt.id)}
+                                className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:bg-slate-700"
                               >
                                 <Eye className="h-3 w-3" />
-                                <span>JSON</span>
+                                <span>Privacy details</span>
                               </button>
                             </div>
                           </div>
@@ -725,31 +736,26 @@ export function SplitCalendarCanvas({
                         return (
                           <div
                             key={evt.id}
-                            className="rounded-lg border border-dashed border-amber-300 bg-amber-50/70 p-3 text-xs"
+                            className="rounded-xl border border-dashed border-amber-300 bg-amber-50/70 p-3.5 text-xs"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <span className="font-semibold text-amber-950">{evt.title}</span>
-                              <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">
-                                {legacySource} bloat
+                              <span className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                                {legacySource === 'reclaim' ? 'Reclaim.ai' : 'SyncGene'}
                               </span>
                             </div>
                             <p className="mt-1 text-[11px] text-amber-800">
                               {dayTag} · {timeText}
                             </p>
-                            {evt.description && (
-                              <p className="mt-1 text-[11px] text-amber-700/90">
-                                {evt.description}
-                              </p>
-                            )}
-                            <div className="mt-2">
+                            <div className="mt-2.5">
                               <button
                                 type="button"
                                 onClick={() => void onCleanupLegacy()}
                                 disabled={busyAction !== null}
-                                className="inline-flex items-center gap-1 rounded bg-amber-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-amber-700"
+                                className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-700"
                               >
                                 <Trash2 className="h-3 w-3" />
-                                <span>Purge Legacy Bloat</span>
+                                <span>Remove old clutter</span>
                               </button>
                             </div>
                           </div>
@@ -759,7 +765,7 @@ export function SplitCalendarCanvas({
                       return (
                         <div
                           key={evt.id}
-                          className="rounded-lg border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-slate-300"
+                          className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs transition hover:border-slate-300"
                           style={{ borderLeftWidth: '4px', borderLeftColor: acc.color }}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -767,13 +773,13 @@ export function SplitCalendarCanvas({
                               {evt.title}
                             </span>
                             <span
-                              className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                              className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium capitalize ${
                                 evt.showAs === 'free'
                                   ? 'bg-slate-100 text-slate-600'
                                   : 'bg-sky-50 text-sky-700'
                               }`}
                             >
-                              {evt.showAs}
+                              {evt.showAs === 'oof' ? 'Out of office' : evt.showAs}
                             </span>
                           </div>
 
@@ -784,13 +790,9 @@ export function SplitCalendarCanvas({
                             </span>
                           </p>
 
-                          {(evt.location || evt.attendees.length > 0) && (
+                          {evt.location && (
                             <p className="mt-1 truncate text-[11px] text-slate-500">
-                              {evt.location ? `📍 ${evt.location}` : ''}
-                              {evt.location && evt.attendees.length > 0 ? ' · ' : ''}
-                              {evt.attendees.length > 0
-                                ? `👥 ${evt.attendees.length} attendee(s)`
-                                : ''}
+                              {evt.location}
                             </p>
                           )}
 
@@ -804,9 +806,9 @@ export function SplitCalendarCanvas({
                                 })
                               }
                               disabled={busyAction !== null}
-                              className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
+                              className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
                             >
-                              +1h Move
+                              Move +1h
                             </button>
 
                             <button
@@ -817,25 +819,17 @@ export function SplitCalendarCanvas({
                                 })
                               }
                               disabled={busyAction !== null}
-                              className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
+                              className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
                             >
                               {evt.showAs === 'free' ? 'Mark Busy' : 'Mark Free'}
                             </button>
 
                             <button
                               type="button"
-                              onClick={() => setInspectedEventId(evt.id)}
-                              className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
-                            >
-                              <Eye className="h-3 w-3" />
-                              <span>Inspect</span>
-                            </button>
-
-                            <button
-                              type="button"
                               onClick={() => void onDeleteEvent(evt.id)}
                               disabled={busyAction !== null}
-                              className="ml-auto inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-medium text-rose-700 hover:bg-rose-100"
+                              aria-label={`Delete ${evt.title}`}
+                              className="ml-auto inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
                             >
                               <Trash2 className="h-3 w-3" />
                             </button>
@@ -851,91 +845,145 @@ export function SplitCalendarCanvas({
         </div>
       )}
 
-      {/* Bottom Split: Leak-Proof Wire Inspector + Webhook Stream */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
-          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-900 text-emerald-400">
-                <Lock className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Leak-Proof API Payload Inspector
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Source confidential details vs exact sanitized destination payload
-                </p>
-              </div>
+      {/* Collapsible Advanced Details Drawer */}
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <button
+          type="button"
+          onClick={() => setShowAdvanced((prev) => !prev)}
+          aria-expanded={showAdvanced}
+          className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left hover:bg-slate-50/70"
+        >
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="h-4.5 w-4.5 text-emerald-600" />
+            <div>
+              <span className="block text-sm font-semibold text-slate-900">
+                Advanced details
+              </span>
+              <span className="block text-xs text-slate-500">
+                Sync logs ({logs.length}), privacy payload preview, and loop protection check
+              </span>
             </div>
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-              PII STRIPPED
-            </span>
           </div>
+          <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
+            <span>{showAdvanced ? 'Hide' : 'Show'}</span>
+            {showAdvanced ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </span>
+        </button>
 
-          {inspectedPair ? (
-            <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-                <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-600">
-                  <span>ORIGIN EVENT (NEVER LEAKED)</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-                </div>
-                <pre className="max-h-64 overflow-auto font-mono text-[10px] leading-relaxed text-slate-800">
-                  {JSON.stringify(
-                    {
-                      title: inspectedPair.sourceEvent.title,
-                      description: inspectedPair.sourceEvent.description,
-                      location: inspectedPair.sourceEvent.location,
-                      attendees: inspectedPair.sourceEvent.attendees,
-                      showAs: inspectedPair.sourceEvent.showAs,
-                      startIso: inspectedPair.sourceEvent.startIso,
-                      endIso: inspectedPair.sourceEvent.endIso,
-                    },
-                    null,
-                    2
-                  )}
-                </pre>
+        {showAdvanced && (
+          <div className="space-y-4 border-t border-slate-200 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
+              <div className="flex flex-wrap items-center gap-4">
+                <span>
+                  Average sync speed:{' '}
+                  <strong className="font-mono text-slate-900">{stats.avgLatencyMs}ms</strong>
+                </span>
+                <span>
+                  Private details leaked:{' '}
+                  <strong className="font-mono text-emerald-700">{stats.leaksCount}</strong>
+                </span>
+                <span>
+                  Loops prevented:{' '}
+                  <strong className="font-mono text-slate-900">{stats.loopsBlocked}</strong>
+                </span>
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-slate-900 p-3 text-xs text-white">
-                <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-emerald-400">
-                  <span>
-                    WIRE PAYLOAD →{' '}
-                    {inspectedPair.targetAccount?.provider === 'outlook'
-                      ? 'MICROSOFT GRAPH'
-                      : 'GOOGLE CALENDAR API'}
-                  </span>
-                </div>
-                <pre className="max-h-64 overflow-auto font-mono text-[10px] leading-relaxed text-emerald-300">
-                  {JSON.stringify(
-                    inspectedPair.samplePayload ?? {
-                      summary: inspectedPair.mirrorEvent?.title ?? 'Busy',
-                      description: '',
-                      location: '',
-                      attendees: [],
-                      visibility: 'private',
-                      locked: true,
-                    },
-                    null,
-                    2
-                  )}
-                </pre>
-              </div>
+              <button
+                type="button"
+                onClick={() => void onTestLoopGuard()}
+                disabled={busyAction !== null || stats.mirroredBlockCount === 0}
+                className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-100 disabled:opacity-40"
+              >
+                Test loop protection
+              </button>
             </div>
-          ) : (
-            <div className="p-6 text-center text-xs text-slate-500">
-              Select Inspect or JSON on any calendar card to audit exact API payloads.
-            </div>
-          )}
-        </section>
 
-        <WebhookTelemetry
-          accounts={accounts}
-          logs={logs}
-          onRenewWatches={() => void onRenewWatches()}
-          busyAction={busyAction}
-        />
-      </div>
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              <section className="rounded-xl border border-slate-200 bg-white">
+                <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-900 text-emerald-400">
+                      <Lock className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        Privacy payload preview
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Original private event vs exact data sent to the other calendar
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {inspectedPair ? (
+                  <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                      <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700">
+                        <span>Original event (stays private)</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                      </div>
+                      <pre className="max-h-60 overflow-auto font-mono text-[10px] leading-relaxed text-slate-800">
+                        {JSON.stringify(
+                          {
+                            title: inspectedPair.sourceEvent.title,
+                            description: inspectedPair.sourceEvent.description,
+                            location: inspectedPair.sourceEvent.location,
+                            attendees: inspectedPair.sourceEvent.attendees,
+                            showAs: inspectedPair.sourceEvent.showAs,
+                            startIso: inspectedPair.sourceEvent.startIso,
+                            endIso: inspectedPair.sourceEvent.endIso,
+                          },
+                          null,
+                          2
+                        )}
+                      </pre>
+                    </div>
+
+                    <div className="rounded-lg border border-slate-800 bg-slate-900 p-3 text-xs text-white">
+                      <div className="mb-1.5 text-xs font-semibold text-emerald-400">
+                        Sent to{' '}
+                        {inspectedPair.targetAccount?.provider === 'outlook'
+                          ? 'Outlook'
+                          : 'Google Calendar'}
+                      </div>
+                      <pre className="max-h-60 overflow-auto font-mono text-[10px] leading-relaxed text-emerald-300">
+                        {JSON.stringify(
+                          inspectedPair.samplePayload ?? {
+                            summary: inspectedPair.mirrorEvent?.title ?? 'Busy',
+                            description: '',
+                            location: '',
+                            attendees: [],
+                            visibility: 'private',
+                            locked: true,
+                          },
+                          null,
+                          2
+                        )}
+                      </pre>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-6 text-center text-xs text-slate-500">
+                    Click &ldquo;Privacy details&rdquo; on any synced Busy block to inspect what gets sent.
+                  </div>
+                )}
+              </section>
+
+              <WebhookTelemetry
+                accounts={accounts}
+                logs={logs}
+                onRenewWatches={() => void onRenewWatches()}
+                busyAction={busyAction}
+              />
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

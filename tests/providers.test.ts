@@ -147,5 +147,21 @@ describe('Microsoft Outlook / Graph adapter', () => {
     expect(canonical.stealthMirrorMeta?.managed).toBe(true);
     expect(canonical.stealthMirrorMeta?.originAccountId).toBe('acc_g1');
     expect(canonical.stealthMirrorMeta?.originEventId).toBe('g_evt_2');
+
+    const fullFpEvent = outlookEventToCanonical('acc_o1', {
+      id: 'o_evt_78',
+      subject: 'Busy',
+      start: { dateTime: '2026-11-12T17:00:00Z', timeZone: 'UTC' },
+      end: { dateTime: '2026-11-12T18:00:00Z', timeZone: 'UTC' },
+      singleValueExtendedProperties: [
+        {
+          id: STEALTH_OUTLOOK_EXT_PROP_ID,
+          value: 'true|acc_g1|g_evt_2|rule_5|2026-11-12T17:00:00.000Z|2026-11-12T18:00:00.000Z|0|Busy|L',
+        },
+      ],
+    });
+    expect(fullFpEvent.stealthMirrorMeta?.fingerprint).toBe(
+      '2026-11-12T17:00:00.000Z|2026-11-12T18:00:00.000Z|0|Busy|L'
+    );
   });
 });

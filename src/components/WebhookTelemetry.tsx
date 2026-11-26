@@ -18,18 +18,18 @@ interface WebhookTelemetryProps {
 }
 
 const ACTION_BADGE_MAP: Record<SyncLogEntry['action'], { label: string; classes: string }> = {
-  created: { label: 'CREATED', classes: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  updated: { label: 'UPDATED', classes: 'bg-sky-50 text-sky-700 ring-sky-200' },
-  deleted: { label: 'DELETED', classes: 'bg-slate-100 text-slate-700 ring-slate-200' },
+  created: { label: 'Synced', classes: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+  updated: { label: 'Updated', classes: 'bg-sky-50 text-sky-700 ring-sky-200' },
+  deleted: { label: 'Removed', classes: 'bg-slate-100 text-slate-700 ring-slate-200' },
   skipped_loop: {
-    label: 'LOOP BLOCKED',
+    label: 'Loop prevented',
     classes: 'bg-teal-50 text-teal-800 ring-teal-200',
   },
   skipped_policy: {
-    label: 'POLICY SKIP',
+    label: 'Skipped by rule',
     classes: 'bg-amber-50 text-amber-700 ring-amber-200',
   },
-  error: { label: 'ERROR', classes: 'bg-rose-50 text-rose-700 ring-rose-200' },
+  error: { label: 'Error', classes: 'bg-rose-50 text-rose-700 ring-rose-200' },
 };
 
 export function WebhookTelemetry({
@@ -49,11 +49,9 @@ export function WebhookTelemetry({
             <Activity className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">
-              Sub-Second Webhook &amp; Delta Stream
-            </h3>
+            <h3 className="text-sm font-semibold text-slate-900">Recent sync activity</h3>
             <p className="text-xs text-slate-500">
-              Real-time change feed · fingerprint dedup &amp; loop guard active
+              Live history of mirrored blocks and loop checks
             </p>
           </div>
         </div>
@@ -67,15 +65,14 @@ export function WebhookTelemetry({
           <RefreshCw
             className={`h-3.5 w-3.5 ${busyAction === 'renew' ? 'animate-spin' : ''}`}
           />
-          <span>Renew Watches</span>
+          <span>Refresh channels</span>
         </button>
       </div>
 
       <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
         {logs.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-500">
-            No sync telemetry yet. Create, move, or delete any event to watch sub-second
-            propagation.
+            No sync activity yet. Add, move, or delete an event to see updates appear here.
           </div>
         ) : (
           logs.slice(0, 20).map((log) => {
@@ -92,11 +89,11 @@ export function WebhookTelemetry({
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ring-1 ${badge.classes}`}
+                        className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ${badge.classes}`}
                       >
                         {badge.label}
                       </span>
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-700">
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700">
                         <Zap className="h-3 w-3" />
                         {log.latencyMs}ms
                       </span>
@@ -123,7 +120,7 @@ export function WebhookTelemetry({
                         }
                         className="inline-flex items-center gap-1 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100"
                       >
-                        <span>JSON</span>
+                        <span>Data</span>
                         {isExpanded ? (
                           <ChevronUp className="h-3 w-3" />
                         ) : (

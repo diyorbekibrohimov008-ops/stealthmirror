@@ -180,7 +180,11 @@ export class StealthMirrorStore {
   }
 
   async getWorkspaceState(workspaceId: string): Promise<WorkspaceState | null> {
-    return this.backend.getJSON<WorkspaceState>(this.wsKey(workspaceId));
+    const state = await this.backend.getJSON<WorkspaceState>(this.wsKey(workspaceId));
+    if (state) {
+      state.workspace.plan = 'free';
+    }
+    return state;
   }
 
   async saveWorkspaceState(state: WorkspaceState): Promise<void> {
@@ -242,7 +246,7 @@ export class StealthMirrorStore {
         id: workspaceId,
         name: workspaceId === 'personal' ? 'Personal Workspace' : `Workspace ${workspaceId}`,
         slug: workspaceId,
-        plan: 'monthly_5',
+        plan: 'free',
         createdAt: new Date().toISOString(),
       },
       accounts: [],
@@ -397,6 +401,12 @@ export class StealthMirrorStore {
         }
       },
     };
+  }
+
+  async resetDemoWorkspace(): Promise<WorkspaceState> {
+    const seeded = await this.buildDemoState();
+    await this.saveWorkspaceState(seeded);
+    return seeded;
   }
 
   private async buildDemoState(): Promise<WorkspaceState> {
@@ -614,7 +624,7 @@ export class StealthMirrorStore {
         id: 'demo',
         name: 'StealthMirror Live Workspace',
         slug: 'demo',
-        plan: 'monthly_5',
+        plan: 'free',
         createdAt: nowIso,
       },
       accounts,

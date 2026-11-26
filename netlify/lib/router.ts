@@ -64,6 +64,12 @@ function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID().slice(0, 12)}`;
 }
 
+function parseIsoTimestamp(raw: string): string | null {
+  const ms = Date.parse(raw);
+  if (Number.isNaN(ms)) return null;
+  return new Date(ms).toISOString();
+}
+
 function computeWorkspaceStats(state: WorkspaceState) {
   const mirroredEvents = state.events.filter((e) => isStealthManagedEvent(e));
   const legacyClutter = state.events.filter((e) => detectLegacySyncClutter(e) !== null);
@@ -172,7 +178,7 @@ const updateEventSchema = z.object({
 
 const billingSelectSchema = z.object({
   workspaceId: z.string().min(1).default('demo'),
-  plan: z.enum(['trial', 'monthly_5', 'lifetime_39']),
+  plan: z.enum(['free']).default('free'),
 });
 
 export async function renewExpiringWatches(store: StealthMirrorStore) {
@@ -330,12 +336,8 @@ export async function handleApiRequest(
     const body = (await req.json().catch(() => ({}))) as { workspaceId?: string };
     const workspaceId = body.workspaceId?.trim() || 'demo';
     if (workspaceId === 'demo') {
-      const fresh = await (store as unknown as { buildDemoState?: () => Promise<WorkspaceState> })
-        .buildDemoState?.();
-      if (fresh) {
-        await store.saveWorkspaceState(fresh);
-        return json(buildPublicWorkspacePayload(fresh, origin));
-      }
+      const fresh = await store.resetDemoWorkspace();
+      return json(buildPublicWorkspacePayload(fresh, origin));
     }
     const freshStore = await store.getOrSeedWorkspace(workspaceId);
     return json(buildPublicWorkspacePayload(freshStore, origin));
@@ -462,6 +464,11 @@ export async function handleApiRequest(
       return json({ error: 'Source and target accounts must differ' }, 400);
     }
     const state = await store.getOrSeedWorkspace(input.workspaceId);
+    const hasSource = state.accounts.some((a) => a.id === input.sourceAccountId);
+    const hasTarget = state.accounts.some((a) => a.id === input.targetAccountId);
+    if (!hasSource || !hasTarget) {
+      return json({ error: 'Source or target calendar account not found' }, 404);
+    }
     const existing = state.rules.find(
       (r) =>
         r.sourceAccountId === input.sourceAccountId &&
@@ -546,6 +553,18 @@ export async function handleApiRequest(
     const ruleId = decodeURIComponent(rulePatchMatch[1]);
     const workspaceId = url.searchParams.get('workspaceId')?.trim() || 'demo';
     const state = await store.getOrSeedWorkspace(workspaceId);
+    const port = store.createSyncPort(state);
+    const ruleMappings = state.mappings.filter((m) => m.ruleId === ruleId);
+
+    for (const mapping of ruleMappings) {
+      const targetAcc = state.accounts.find((a) => a.id === mapping.targetAccountId);
+      if (targetAcc) {
+        await port.deleteDestinationBusyEvent(targetAcc, mapping.targetExternalEventId);
+      }
+      await port.deleteMapping(mapping.id);
+    }
+
+    state.events = state.events.filter((e) => e.stealthMirrorMeta?.ruleId !== ruleId);
     state.rules = state.rules.filter((r) => r.id !== ruleId);
     await store.saveWorkspaceState(state);
     return json(buildPublicWorkspacePayload(state, origin));
@@ -558,6 +577,12 @@ export async function handleApiRequest(
       return json({ error: 'Invalid event payload', details: parsed.error.flatten() }, 400);
     }
     const input = parsed.data;
+    const startIso = parseIsoTimestamp(input.startIso);
+    const endIso = parseIsoTimestamp(input.endIso);
+    if (!startIso || !endIso || Date.parse(endIso) <= Date.parse(startIso)) {
+      return json({ error: 'Invalid event start/end time range' }, 400);
+    }
+
     const state = await store.getOrSeedWorkspace(input.workspaceId);
     const account = state.accounts.find((a) => a.id === input.accountId);
     if (!account) return json({ error: 'Calendar account not found' }, 404);
@@ -571,8 +596,8 @@ export async function handleApiRequest(
       description: input.description,
       location: input.location,
       attendees: input.attendees,
-      startIso: new Date(input.startIso).toISOString(),
-      endIso: new Date(input.endIso).toISOString(),
+      startIso,
+      endIso,
       allDay: input.allDay,
       showAs: input.showAs,
       visibility: 'default',
@@ -620,15 +645,19 @@ export async function handleApiRequest(
       );
     }
 
+    const nextStartIso =
+      input.startIso !== undefined ? parseIsoTimestamp(input.startIso) : existing.startIso;
+    const nextEndIso =
+      input.endIso !== undefined ? parseIsoTimestamp(input.endIso) : existing.endIso;
+    if (!nextStartIso || !nextEndIso || Date.parse(nextEndIso) <= Date.parse(nextStartIso)) {
+      return json({ error: 'Invalid event start/end time range' }, 400);
+    }
+
     if (input.title !== undefined) existing.title = input.title;
     if (input.description !== undefined) existing.description = input.description;
     if (input.location !== undefined) existing.location = input.location;
-    if (input.startIso !== undefined) {
-      existing.startIso = new Date(input.startIso).toISOString();
-    }
-    if (input.endIso !== undefined) {
-      existing.endIso = new Date(input.endIso).toISOString();
-    }
+    existing.startIso = nextStartIso;
+    existing.endIso = nextEndIso;
     if (input.allDay !== undefined) existing.allDay = input.allDay;
     if (input.showAs !== undefined) existing.showAs = input.showAs;
     if (input.responseStatus !== undefined) {
@@ -702,7 +731,22 @@ export async function handleApiRequest(
     const state = await store.getOrSeedWorkspace(body.workspaceId || 'demo');
     const toRemove = state.events.filter((e) => detectLegacySyncClutter(e) !== null);
     const removeIds = new Set(toRemove.map((e) => e.id));
-    state.events = state.events.filter((e) => !removeIds.has(e.id));
+    const removeOriginKeys = new Set(
+      toRemove.map((e) => `${e.accountId}::${e.externalEventId}`)
+    );
+    state.events = state.events.filter(
+      (e) =>
+        !removeIds.has(e.id) &&
+        !(
+          e.stealthMirrorMeta &&
+          removeOriginKeys.has(
+            `${e.stealthMirrorMeta.originAccountId}::${e.stealthMirrorMeta.originEventId}`
+          )
+        )
+    );
+    state.mappings = state.mappings.filter(
+      (m) => !removeOriginKeys.has(`${m.sourceAccountId}::${m.sourceExternalEventId}`)
+    );
 
     if (toRemove.length > 0) {
       state.logs.unshift({

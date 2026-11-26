@@ -49,14 +49,21 @@ export function App() {
       setLoading(true);
       try {
         const res = await api.getWorkspace(targetId);
+        if (!res?.workspace || !res?.stats) {
+          throw new Error('Unexpected workspace payload received from API.');
+        }
         setData(res);
         const params = new URLSearchParams(window.location.search);
         const connected = params.get('connected');
         if (connected) {
+          params.delete('connected');
+          const nextSearch = params.toString();
+          const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
+          window.history.replaceState({}, '', nextUrl);
           pushToast(
             'success',
-            `${connected === 'google' ? 'Google Calendar' : 'Outlook 365'} connected via OAuth`,
-            'Real-time webhook watch & delta token active.'
+            `${connected === 'google' ? 'Google Calendar' : 'Outlook'} connected`,
+            'Automatic real-time syncing is now active.'
           );
         }
       } catch (err) {
@@ -140,7 +147,7 @@ export function App() {
                 pushToast(
                   'success',
                   'Demo workspace reset',
-                  'Restored 3 accounts, 4 bidirectional rules, and sample legacy clutter.'
+                  'Restored 3 sample calendars, 4 sync pairs, and sample old clutter.'
                 );
               }
             )
@@ -191,7 +198,7 @@ export function App() {
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
         {loading && !data ? (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {[1, 2, 3].map((idx) => (
@@ -283,8 +290,8 @@ export function App() {
                   setData(res.workspace);
                   pushToast(
                     'success',
-                    'Webhook Loop Guard Verified',
-                    `Blocked ${res.syncSummary.skippedLoop} echo webhook on mirrored Busy block.`
+                    'Loop protection verified',
+                    `Blocked ${res.syncSummary.skippedLoop} duplicate echo on a synced Busy block.`
                   );
                 }
               );
@@ -297,8 +304,8 @@ export function App() {
                   setData(res.workspace);
                   pushToast(
                     'success',
-                    `Removed ${res.removedCount} legacy clutter block(s)`,
-                    'Reclaim.ai & SyncGene injected entries purged.'
+                    `Removed ${res.removedCount} old clutter event(s)`,
+                    'Leftover Reclaim.ai & SyncGene events removed.'
                   );
                 }
               );
@@ -310,8 +317,8 @@ export function App() {
                 (res) => {
                   pushToast(
                     'success',
-                    'Push Channel Renewal Check Complete',
-                    `Checked ${res.checkedWorkspaces} workspace(s) · renewed ${res.renewed}.`
+                    'Sync channels refreshed',
+                    `Checked ${res.checkedWorkspaces} workspace(s) · refreshed ${res.renewed}.`
                   );
                 }
               );
@@ -334,7 +341,7 @@ export function App() {
                   pushToast(
                     'success',
                     `Connected "${res.account.label}"`,
-                    'Included free in unlimited flat plan ($0 extra).'
+                    'Included 100% free forever — unlimited calendars with $0 fees.'
                   );
                 }
               );
@@ -355,7 +362,7 @@ export function App() {
                 () => api.createRule({ workspaceId: data.workspace.id, ...input }),
                 (payload) => {
                   setData(payload);
-                  pushToast('success', 'Sync route added & initial mirror pass complete');
+                  pushToast('success', 'Sync pair added and existing events synced');
                 }
               );
             }}
@@ -406,9 +413,8 @@ export function App() {
                   setData(payload);
                   pushToast(
                     'success',
-                    plan === 'lifetime_39'
-                      ? 'Activated $39 Lifetime Unlimited Plan'
-                      : 'Activated $5/mo Flat Unlimited Plan'
+                    'Free Unlimited Plan Active ($0/mo)',
+                    'All calendars and sync features are 100% free forever.'
                   );
                 }
               );

@@ -192,7 +192,7 @@ export function outlookEventToCanonical(
       originAccountId = parts[1] ?? '';
       originEventId = parts[2] ?? '';
       ruleId = parts[3] ?? '';
-      fingerprint = parts[4] ?? '';
+      fingerprint = parts.slice(4).join('|');
     }
   }
 

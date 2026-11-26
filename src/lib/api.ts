@@ -95,14 +95,33 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     ...init,
   });
 
-  const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const contentType = res.headers.get('content-type') ?? '';
+  let payload: Record<string, unknown> | null = null;
+  if (contentType.includes('application/json')) {
+    payload = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  } else {
+    const text = await res.text().catch(() => '');
+    try {
+      payload = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      payload = null;
+    }
+  }
+
   if (!res.ok) {
     const errorMsg =
-      typeof payload.error === 'string'
+      typeof payload?.error === 'string'
         ? payload.error
         : `Request failed with status ${res.status}`;
-    const code = typeof payload.code === 'string' ? payload.code : undefined;
-    throw new ApiClientError(errorMsg, res.status, code, payload);
+    const code = typeof payload?.code === 'string' ? payload.code : undefined;
+    throw new ApiClientError(errorMsg, res.status, code, payload ?? undefined);
+  }
+
+  if (!payload || typeof payload !== 'object') {
+    throw new ApiClientError(
+      'StealthMirror API returned a non-JSON response. Ensure the API server is running.',
+      502
+    );
   }
   return payload as T;
 }
@@ -254,7 +273,10 @@ export const api = {
     });
   },
 
-  selectBillingPlan(workspaceId: string, plan: BillingPlan): Promise<PublicWorkspacePayload> {
+  selectBillingPlan(
+    workspaceId: string,
+    plan: BillingPlan = 'free'
+  ): Promise<PublicWorkspacePayload> {
     return requestJson<PublicWorkspacePayload>('/api/billing/select', {
       method: 'POST',
       body: JSON.stringify({ workspaceId, plan }),

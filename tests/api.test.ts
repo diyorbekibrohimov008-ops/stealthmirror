@@ -23,6 +23,7 @@ describe('StealthMirror API router', () => {
     };
 
     expect(data.workspace.id).toBe('demo');
+    expect(data.workspace.plan).toBe('free');
     expect(data.accounts.length).toBeGreaterThanOrEqual(3);
     expect(data.rules.length).toBeGreaterThanOrEqual(2);
     expect(data.events.length).toBeGreaterThan(0);
@@ -129,20 +130,30 @@ describe('StealthMirror API router', () => {
     expect(body.removedCount).toBeGreaterThanOrEqual(1);
   });
 
-  it('switches billing plans between $5/mo flat and $39 lifetime', async () => {
+  it('defaults workspaces to the 100% free plan and confirms free plan via /api/billing/select', async () => {
     const store = createMemoryStore();
-    await handleApiRequest(jsonReq('/api/workspace?workspaceId=demo'), store);
+    const initialRes = await handleApiRequest(jsonReq('/api/workspace?workspaceId=demo'), store);
+    const initial = (await initialRes.json()) as { workspace: { plan: string } };
+    expect(initial.workspace.plan).toBe('free');
 
     const res = await handleApiRequest(
       jsonReq('/api/billing/select', 'POST', {
         workspaceId: 'demo',
-        plan: 'lifetime_39',
+        plan: 'free',
       }),
       store
     );
     expect(res.status).toBe(200);
     const data = (await res.json()) as { workspace: { plan: string } };
-    expect(data.workspace.plan).toBe('lifetime_39');
+    expect(data.workspace.plan).toBe('free');
+
+    const customWsRes = await handleApiRequest(
+      jsonReq('/api/workspaces', 'POST', { name: 'Team Free', slug: 'team-free' }),
+      store
+    );
+    expect(customWsRes.status).toBe(201);
+    const customWs = (await customWsRes.json()) as { workspace: { plan: string } };
+    expect(customWs.workspace.plan).toBe('free');
   });
 
   it('removes mirrored blocks when deleting an origin event and blocks loop webhooks', async () => {
@@ -220,5 +231,71 @@ describe('StealthMirror API router', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { workspace: { id: string } };
     expect(body.workspace.id).toBe('demo');
+  });
+
+  it('cleans up mirrored Busy blocks and mappings when a sync rule is deleted', async () => {
+    const store = createMemoryStore();
+    const initialRes = await handleApiRequest(jsonReq('/api/workspace?workspaceId=demo'), store);
+    const initial = (await initialRes.json()) as {
+      rules: Array<{ id: string }>;
+      events: Array<{ stealthMirrorMeta?: { ruleId: string } }>;
+      mappings: Array<{ ruleId: string }>;
+    };
+    const ruleId = initial.rules[0].id;
+    expect(initial.mappings.some((m) => m.ruleId === ruleId)).toBe(true);
+
+    const delRuleRes = await handleApiRequest(
+      jsonReq(`/api/rules/${ruleId}?workspaceId=demo`, 'DELETE'),
+      store
+    );
+    expect(delRuleRes.status).toBe(200);
+    const after = (await delRuleRes.json()) as {
+      rules: Array<{ id: string }>;
+      events: Array<{ stealthMirrorMeta?: { ruleId: string } }>;
+      mappings: Array<{ ruleId: string }>;
+    };
+    expect(after.rules.some((r) => r.id === ruleId)).toBe(false);
+    expect(after.mappings.some((m) => m.ruleId === ruleId)).toBe(false);
+    expect(after.events.some((e) => e.stealthMirrorMeta?.ruleId === ruleId)).toBe(false);
+  });
+
+  it('rejects invalid event time ranges and missing rule accounts with 4xx errors', async () => {
+    const store = createMemoryStore();
+    const initialRes = await handleApiRequest(jsonReq('/api/workspace?workspaceId=demo'), store);
+    const initial = (await initialRes.json()) as { accounts: Array<{ id: string }> };
+
+    const badDateRes = await handleApiRequest(
+      jsonReq('/api/events', 'POST', {
+        workspaceId: 'demo',
+        accountId: initial.accounts[0].id,
+        title: 'Bad Date Meeting',
+        startIso: 'not-a-date',
+        endIso: '2026-11-12T19:00:00.000Z',
+      }),
+      store
+    );
+    expect(badDateRes.status).toBe(400);
+
+    const reversedRangeRes = await handleApiRequest(
+      jsonReq('/api/events', 'POST', {
+        workspaceId: 'demo',
+        accountId: initial.accounts[0].id,
+        title: 'Reversed Meeting',
+        startIso: '2026-11-12T19:00:00.000Z',
+        endIso: '2026-11-12T18:00:00.000Z',
+      }),
+      store
+    );
+    expect(reversedRangeRes.status).toBe(400);
+
+    const missingAccRuleRes = await handleApiRequest(
+      jsonReq('/api/rules', 'POST', {
+        workspaceId: 'demo',
+        sourceAccountId: 'acc_does_not_exist',
+        targetAccountId: initial.accounts[0].id,
+      }),
+      store
+    );
+    expect(missingAccRuleRes.status).toBe(404);
   });
 });
