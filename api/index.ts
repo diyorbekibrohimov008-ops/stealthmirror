@@ -2,7 +2,20 @@ import { handleApiRequest } from '../netlify/lib/router';
 
 async function dispatch(req: Request): Promise<Response> {
   try {
-    return await handleApiRequest(req);
+    const url = new URL(req.url, 'http://localhost');
+    const rewrittenPath = url.searchParams.get('__path');
+    let targetReq = req;
+    if (rewrittenPath) {
+      url.pathname = rewrittenPath.startsWith('/') ? rewrittenPath : `/${rewrittenPath}`;
+      url.searchParams.delete('__path');
+      const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && req.body !== null;
+      targetReq = new Request(url.toString(), {
+        method: req.method,
+        headers: req.headers,
+        body: hasBody ? await req.arrayBuffer() : undefined,
+      });
+    }
+    return await handleApiRequest(targetReq);
   } catch (err) {
     console.error('Unhandled API error in StealthMirror function:', err);
     return Response.json(
